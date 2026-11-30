@@ -6,6 +6,7 @@ register = template.Library()
 
 ICONS = {
     'plus': '<path d="M5 12h14"/><path d="M12 5v14"/>',
+    'minus': '<path d="M5 12h14"/>',
     'back': '<path d="m15 18-6-6 6-6"/>',
     'next': '<path d="m9 18 6-6-6-6"/>',
     'logout': '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/>',

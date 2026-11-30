@@ -1,0 +1,16 @@
+{% extends "budget/app_base.html" %}{% load ui %}
+{% block title %}Новая трата — CoSee{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'wallet_detail' wallet.pk %}">{% icon 'back' %}{{ wallet.name }}</a>
+<h1 class="page__title">Новая трата</h1>
+
+<form class="form form--page" method="post" novalidate>
+  {% csrf_token %}
+  {% include "budget/_widget.html" with field=form.amount label="Сумма" %}
+  {% include "budget/_choices.html" with field=form.category label="Категория" %}
+  {% include "budget/_choices.html" with field=form.account label="Счёт" %}
+  {% include "budget/_field.html" with field=form.place label="Место" %}
+  {% include "budget/_widget.html" with field=form.date label="Дата" %}
+  <button class="btn btn--primary" type="submit">Сохранить трату</button>
+</form>
+{% endblock %}
