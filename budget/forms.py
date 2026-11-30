@@ -1,7 +1,10 @@
 from django import forms
 from django.contrib.auth import authenticate
+from django.utils import timezone
 
-from .models import User, Wallet
+from .models import Account, Operation, User, Wallet
+
+AMOUNT_ERROR = 'Введите сумму больше 0'
 
 
 class RegisterForm(forms.Form):
@@ -37,3 +40,61 @@ class WalletForm(forms.ModelForm):
         model = Wallet
         fields = ['name', 'currency']
         widgets = {'currency': forms.RadioSelect}
+
+
+class AccountForm(forms.ModelForm):
+    bank = forms.ChoiceField(choices=Account.BANKS, widget=forms.RadioSelect)
+
+    class Meta:
+        model = Account
+        fields = ['name', 'bank', 'initial_balance']
+
+
+class ExpenseForm(forms.ModelForm):
+    class Meta:
+        model = Operation
+        fields = ['amount', 'category', 'account', 'place', 'date']
+        widgets = {
+            'category': forms.RadioSelect,
+            'account': forms.RadioSelect,
+            'date': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+        }
+        error_messages = {'amount': {'required': AMOUNT_ERROR, 'invalid': AMOUNT_ERROR}}
+
+    def __init__(self, wallet, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['category'].queryset = wallet.categories.all()
+        self.fields['category'].required = True
+        self.fields['category'].empty_label = None
+        self.fields['account'].queryset = wallet.accounts.filter(archived=False)
+        self.fields['date'].widget.attrs['max'] = timezone.localdate().isoformat()
+
+    def clean_amount(self):
+        amount = self.cleaned_data['amount']
+        if amount <= 0:
+            raise forms.ValidationError(AMOUNT_ERROR)
+        return amount
+
+    def clean_date(self):
+        date = self.cleaned_data['date']
+        if date > timezone.localdate():
+            raise forms.ValidationError('Нельзя выбрать будущую дату')
+        return date
+
+
+class IncomeForm(forms.ModelForm):
+    class Meta:
+        model = Operation
+        fields = ['amount', 'account', 'place']
+        widgets = {'account': forms.RadioSelect}
+        error_messages = {'amount': {'required': AMOUNT_ERROR, 'invalid': AMOUNT_ERROR}}
+
+    def __init__(self, wallet, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['account'].queryset = wallet.accounts.filter(archived=False)
+
+    def clean_amount(self):
+        amount = self.cleaned_data['amount']
+        if amount <= 0:
+            raise forms.ValidationError(AMOUNT_ERROR)
+        return amount

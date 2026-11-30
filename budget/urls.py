@@ -9,4 +9,9 @@ urlpatterns = [
     path('logout/', views.logout_view, name='logout'),
     path('wallets/new/', views.wallet_create, name='wallet_create'),
     path('wallets/<int:pk>/', views.wallet_detail, name='wallet_detail'),
+    path('wallets/<int:pk>/accounts/new/', views.account_create, name='account_create'),
+    path('wallets/<int:pk>/expenses/new/', views.expense_create, name='expense_create'),
+    path('wallets/<int:pk>/incomes/new/', views.income_create, name='income_create'),
+    path('accounts/<int:pk>/delete/', views.account_delete, name='account_delete'),
+    path('accounts/<int:pk>/archive/', views.account_archive, name='account_archive'),
 ]

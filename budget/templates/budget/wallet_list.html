@@ -16,7 +16,7 @@
         <span class="row__title">{{ wallet.name }}</span>
         <span class="row__meta">Владелец · {{ wallet.get_currency_display }}</span>
       </span>
-      <span class="row__sum">{{ wallet.balance }} {{ wallet.symbol }}</span>
+      <span class="row__sum">{{ wallet.balance|floatformat:"-2g" }} {{ wallet.symbol }}</span>
       {% icon 'next' 'row__go' %}
     </a>
   </li>

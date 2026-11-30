@@ -1,7 +1,11 @@
+from datetime import timedelta
+from decimal import Decimal
+
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
-from .models import User, Wallet
+from .models import Account, Operation, User, Wallet
 
 EMAIL = 'anya@example.com'
 PASSWORD = 'kotik2026'
@@ -84,3 +88,151 @@ class US02CreateWallet(TestCase):
     def test_3_name_of_40_characters_is_accepted(self):
         self.create_wallet(name='Б' * 40)
         self.assertEqual(Wallet.objects.count(), 1)
+
+
+class WalletTestCase(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(EMAIL, PASSWORD)
+        self.client.force_login(self.user)
+        self.wallet = Wallet.objects.create(owner=self.user, name='Мой', currency='RUB')
+        self.wallet.add_standard_categories()
+        self.cafe = self.wallet.categories.get(name='Кафе')
+
+    def add_account(self, name='Сбер карта', initial_balance='1000'):
+        return Account.objects.create(wallet=self.wallet, name=name, bank='Сбер', initial_balance=Decimal(initial_balance))
+
+    def add_operation(self, account, kind, amount, place='', date=None):
+        return Operation.objects.create(
+            account=account, kind=kind, amount=amount, place=place,
+            category=self.cafe if kind == Operation.EXPENSE else None,
+            date=date or timezone.localdate(),
+        )
+
+    def wallet_page(self):
+        return self.client.get(reverse('wallet_detail', args=[self.wallet.pk]))
+
+
+class US03Accounts(WalletTestCase):
+    def test_1_account_is_saved_with_name_bank_and_initial_balance(self):
+        self.client.post(reverse('account_create', args=[self.wallet.pk]),
+                         {'name': 'Т-Банк карта', 'bank': 'Т-Банк', 'initial_balance': '2500'})
+        account = Account.objects.get()
+        self.assertEqual((account.name, account.bank, account.initial_balance), ('Т-Банк карта', 'Т-Банк', 2500))
+        self.assertContains(self.wallet_page(), 'Т-Банк карта')
+
+    def test_2_wallet_balance_is_sum_of_accounts(self):
+        self.add_account('Сбер карта', '1000')
+        self.add_account('Наличные', '500')
+        self.assertEqual(self.wallet.balance, 1500)
+        self.assertContains(self.wallet_page(), '1\xa0500 ₽')
+
+    def test_3_balance_is_initial_plus_incomes_minus_expenses(self):
+        account = self.add_account(initial_balance='1000')
+        self.add_operation(account, Operation.INCOME, '500')
+        self.add_operation(account, Operation.EXPENSE, '200')
+        self.add_operation(account, Operation.EXPENSE, '50')
+        self.assertEqual(account.balance, 1250)
+
+    def test_4_account_without_operations_can_be_deleted(self):
+        account = self.add_account()
+        self.client.post(reverse('account_delete', args=[account.pk]))
+        self.assertFalse(Account.objects.exists())
+
+    def test_4_account_with_operations_is_only_archived(self):
+        account = self.add_account()
+        self.add_operation(account, Operation.EXPENSE, '100', place='Пятёрочка')
+        self.client.post(reverse('account_delete', args=[account.pk]))
+        self.assertTrue(Account.objects.exists())
+        self.client.post(reverse('account_archive', args=[account.pk]))
+        account.refresh_from_db()
+        self.assertTrue(account.archived)
+        form_page = self.client.get(reverse('expense_create', args=[self.wallet.pk]))
+        self.assertNotContains(form_page, 'Сбер карта')
+        self.assertContains(self.wallet_page(), 'Пятёрочка')
+
+
+class US04Expense(WalletTestCase):
+    def setUp(self):
+        super().setUp()
+        self.account = self.add_account(initial_balance='1000')
+
+    def add_expense(self, amount='250', date=None):
+        return self.client.post(reverse('expense_create', args=[self.wallet.pk]), {
+            'amount': amount, 'category': self.cafe.pk, 'account': self.account.pk,
+            'place': 'Шоколадница', 'date': date or timezone.localdate().isoformat(),
+        }, follow=True)
+
+    def test_1_expense_is_first_in_feed_and_balance_decreases(self):
+        self.add_operation(self.account, Operation.EXPENSE, '10', place='Старая трата')
+        response = self.add_expense('250')
+        content = response.content.decode()
+        self.assertLess(content.index('Шоколадница'), content.index('Старая трата'))
+        self.assertEqual(self.account.balance, 740)
+
+    def test_2_date_is_today_by_default(self):
+        response = self.client.get(reverse('expense_create', args=[self.wallet.pk]))
+        self.assertContains(response, f'value="{timezone.localdate().isoformat()}"')
+
+    def test_2_past_date_is_accepted(self):
+        yesterday = timezone.localdate() - timedelta(days=1)
+        self.add_expense(date=yesterday.isoformat())
+        self.assertEqual(Operation.objects.get().date, yesterday)
+
+    def test_2_future_date_is_rejected(self):
+        tomorrow = timezone.localdate() + timedelta(days=1)
+        self.add_expense(date=tomorrow.isoformat())
+        self.assertFalse(Operation.objects.exists())
+
+    def test_3_empty_zero_or_negative_amount_is_rejected(self):
+        for amount in ['', '0', '-100']:
+            response = self.add_expense(amount)
+            self.assertContains(response, 'Введите сумму больше 0')
+        self.assertFalse(Operation.objects.exists())
+
+    def test_4_expense_bigger_than_balance_is_saved_with_warning(self):
+        response = self.add_expense('1500')
+        self.assertContains(response, 'Остаток уйдёт в минус')
+        self.assertEqual(self.account.balance, -500)
+
+
+class US05Income(WalletTestCase):
+    def setUp(self):
+        super().setUp()
+        self.account = self.add_account(initial_balance='1000')
+
+    def add_income(self, amount='5000'):
+        return self.client.post(reverse('income_create', args=[self.wallet.pk]), {
+            'amount': amount, 'account': self.account.pk, 'place': 'Стипендия',
+        }, follow=True)
+
+    def test_1_balance_increases_and_feed_shows_green_plus(self):
+        response = self.add_income('5000')
+        self.assertEqual(self.account.balance, 6000)
+        self.assertContains(response, 'item__sum--plus">+5\xa0000 ₽')
+
+    def test_2_income_is_not_counted_in_expenses_of_the_day(self):
+        self.add_operation(self.account, Operation.EXPENSE, '300')
+        response = self.add_income('5000')
+        self.assertContains(response, 'Траты за день: 300 ₽')
+
+    def test_3_empty_zero_or_negative_amount_is_rejected(self):
+        for amount in ['', '0', '-100']:
+            self.add_income(amount)
+        self.assertFalse(Operation.objects.exists())
+
+
+class US06Feed(WalletTestCase):
+    def test_1_new_operations_first_grouped_by_day_with_total(self):
+        account = self.add_account()
+        today = timezone.localdate()
+        self.add_operation(account, Operation.EXPENSE, '100', place='Вчерашняя', date=today - timedelta(days=1))
+        self.add_operation(account, Operation.EXPENSE, '200', place='Первая сегодня')
+        self.add_operation(account, Operation.EXPENSE, '300', place='Вторая сегодня')
+        content = self.wallet_page().content.decode()
+        self.assertLess(content.index('Вторая сегодня'), content.index('Первая сегодня'))
+        self.assertLess(content.index('Первая сегодня'), content.index('Вчерашняя'))
+        self.assertIn('Траты за день: 500 ₽', content)
+        self.assertIn('Траты за день: 100 ₽', content)
+
+    def test_3_empty_wallet_shows_hint(self):
+        self.assertContains(self.wallet_page(), 'Пока нет операций — добавьте первую трату')

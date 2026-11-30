@@ -3,20 +3,95 @@
 {% block content %}
 <a class="back" href="{% url 'wallet_list' %}">{% icon 'back' %}Мои кошельки</a>
 
+{% for message in messages %}
+<div class="alert alert--top" role="alert">{% icon 'alert' %}<span>{{ message }}</span></div>
+{% endfor %}
+
 <section class="passbook">
   <div class="passbook__top">
     <h1>{{ wallet.name }}</h1>
     <span class="tag">Владелец</span>
   </div>
   <p class="passbook__label">Баланс</p>
-  <p class="passbook__sum">{{ wallet.balance }} {{ wallet.symbol }}</p>
+  <p class="passbook__sum">{{ wallet.balance|floatformat:"-2g" }} {{ wallet.symbol }}</p>
   <p class="passbook__currency">Валюта: {{ wallet.get_currency_display }}</p>
 </section>
 
-<h2 class="section__title">Категории</h2>
-<ul class="cats">
-  {% for category in wallet.categories.all %}
-  <li class="cat">{{ category.name }}</li>
+{% if has_active_accounts %}
+<div class="actions">
+  <a class="btn btn--primary" href="{% url 'expense_create' wallet.pk %}">{% icon 'minus' %}Трата</a>
+  <a class="btn btn--outline" href="{% url 'income_create' wallet.pk %}">{% icon 'plus' %}Пополнение</a>
+</div>
+{% endif %}
+
+<section class="section">
+  <div class="section__head">
+    <h2>Счета</h2>
+    <a class="link" href="{% url 'account_create' wallet.pk %}">{% icon 'plus' %}Счёт</a>
+  </div>
+  {% if accounts %}
+  <ul class="list">
+    {% for account in accounts %}
+    <li class="item{% if account.archived %} item--archived{% endif %}">
+      <span class="item__main">
+        <span class="item__title">{{ account.name }}</span>
+        <span class="item__meta">{{ account.bank }}{% if account.archived %} · в архиве{% endif %}</span>
+      </span>
+      <span class="item__sum">{{ account.balance|floatformat:"-2g" }} {{ wallet.symbol }}</span>
+      {% if not account.archived %}
+      {% if account.operations.exists %}
+      <form method="post" action="{% url 'account_archive' account.pk %}">{% csrf_token %}<button class="mini" type="submit">В архив</button></form>
+      {% else %}
+      <form method="post" action="{% url 'account_delete' account.pk %}">{% csrf_token %}<button class="mini" type="submit">Удалить</button></form>
+      {% endif %}
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <div class="hint">
+    <p>Пока нет счетов</p>
+    <a class="btn btn--primary" href="{% url 'account_create' wallet.pk %}">{% icon 'plus' %}Добавить счёт</a>
+  </div>
+  {% endif %}
+</section>
+
+<section class="section">
+  <h2 class="section__title">Операции</h2>
+  {% for day in days %}
+  <div class="day">
+    <p class="day__head"><span>{{ day.date|date:"j E" }}</span><span>Траты за день: {{ day.spent|floatformat:"-2g" }} {{ wallet.symbol }}</span></p>
+    <ul class="list">
+      {% for operation in day.operations %}
+      <li class="item">
+        {% if operation.kind == 'income' %}
+        <span class="item__main">
+          <span class="item__title">{{ operation.place|default:"Пополнение" }}</span>
+          <span class="item__meta">Пополнение · {{ operation.account }}</span>
+        </span>
+        <span class="item__sum item__sum--plus">+{{ operation.amount|floatformat:"-2g" }} {{ wallet.symbol }}</span>
+        {% else %}
+        <span class="item__main">
+          <span class="item__title">{{ operation.place|default:operation.category }}</span>
+          <span class="item__meta">{{ operation.category }} · {{ operation.account }}</span>
+        </span>
+        <span class="item__sum">−{{ operation.amount|floatformat:"-2g" }} {{ wallet.symbol }}</span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% empty %}
+  <p class="hint">Пока нет операций — добавьте первую трату</p>
   {% endfor %}
-</ul>
+</section>
+
+<section class="section">
+  <h2 class="section__title">Категории</h2>
+  <ul class="cats">
+    {% for category in wallet.categories.all %}
+    <li class="cat">{{ category.name }}</li>
+    {% endfor %}
+  </ul>
+</section>
 {% endblock %}
