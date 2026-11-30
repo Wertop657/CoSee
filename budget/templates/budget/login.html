@@ -1,0 +1,19 @@
+{% extends "budget/base.html" %}{% load ui %}
+{% block title %}Вход — CoSee{% endblock %}
+{% block body_class %}auth{% endblock %}
+{% block body %}
+{% include "budget/_auth_side.html" %}
+<main class="auth__main">
+  <form class="form" method="post" novalidate>
+    {% csrf_token %}
+    <h1 class="auth__title">Вход</h1>
+    {% if form.non_field_errors %}
+      <div class="alert" role="alert">{% icon 'alert' %}<span>{{ form.non_field_errors.0 }}</span></div>
+    {% endif %}
+    {% include "budget/_field.html" with field=form.email label="Email" type="email" %}
+    {% include "budget/_field.html" with field=form.password label="Пароль" type="password" %}
+    <button class="btn btn--primary" type="submit">Войти</button>
+  </form>
+  <p class="auth__switch">Нет аккаунта? <a href="{% url 'register' %}">Зарегистрироваться</a></p>
+</main>
+{% endblock %}

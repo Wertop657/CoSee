@@ -1,0 +1,22 @@
+{% extends "budget/app_base.html" %}{% load ui %}
+{% block title %}{{ wallet.name }} — CoSee{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'wallet_list' %}">{% icon 'back' %}Мои кошельки</a>
+
+<section class="passbook">
+  <div class="passbook__top">
+    <h1>{{ wallet.name }}</h1>
+    <span class="tag">Владелец</span>
+  </div>
+  <p class="passbook__label">Баланс</p>
+  <p class="passbook__sum">{{ wallet.balance }} {{ wallet.symbol }}</p>
+  <p class="passbook__currency">Валюта: {{ wallet.get_currency_display }}</p>
+</section>
+
+<h2 class="section__title">Категории</h2>
+<ul class="cats">
+  {% for category in wallet.categories.all %}
+  <li class="cat">{{ category.name }}</li>
+  {% endfor %}
+</ul>
+{% endblock %}
