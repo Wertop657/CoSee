@@ -1,0 +1,15 @@
+{% extends "budget/base.html" %}{% load ui %}
+{% block body %}
+<header class="topbar">
+  <div class="topbar__inner">
+    <a class="brand" href="{% url 'wallet_list' %}" aria-label="CoSee — мои кошельки">{% include "budget/_brand.html" with cls="brand__mark" %}</a>
+    <form method="post" action="{% url 'logout' %}">
+      {% csrf_token %}
+      <button class="logout" type="submit">{% icon 'logout' %}Выйти</button>
+    </form>
+  </div>
+</header>
+<main class="page">
+  {% block content %}{% endblock %}
+</main>
+{% endblock %}

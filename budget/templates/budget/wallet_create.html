@@ -1,0 +1,20 @@
+{% extends "budget/app_base.html" %}{% load ui %}
+{% block title %}Новый кошелёк — CoSee{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'wallet_list' %}">{% icon 'back' %}Мои кошельки</a>
+<h1 class="page__title">Новый кошелёк</h1>
+
+<form class="form form--page" method="post" novalidate>
+  {% csrf_token %}
+  {% include "budget/_field.html" with field=form.name label="Название" %}
+  <fieldset class="field">
+    <legend>Основная валюта</legend>
+    <div class="choices">
+      {% for radio in form.currency %}
+      <label class="choice">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
+  <button class="btn btn--primary" type="submit">Создать кошелёк</button>
+</form>
+{% endblock %}

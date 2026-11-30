@@ -1,0 +1,31 @@
+{% extends "budget/app_base.html" %}{% load ui %}
+{% block title %}Мои кошельки — CoSee{% endblock %}
+{% block content %}
+<div class="page__head">
+  <h1>Мои кошельки</h1>
+  {% if wallets %}<a class="btn btn--primary btn--sm" href="{% url 'wallet_create' %}">{% icon 'plus' %}Новый</a>{% endif %}
+</div>
+
+{% if wallets %}
+<ul class="ledger">
+  {% for wallet in wallets %}
+  <li>
+    <a class="row" href="{% url 'wallet_detail' wallet.pk %}">
+      <span class="coin" aria-hidden="true">{{ wallet.symbol }}</span>
+      <span class="row__main">
+        <span class="row__title">{{ wallet.name }}</span>
+        <span class="row__meta">Владелец · {{ wallet.get_currency_display }}</span>
+      </span>
+      <span class="row__sum">{{ wallet.balance }} {{ wallet.symbol }}</span>
+      {% icon 'next' 'row__go' %}
+    </a>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty">
+  <h2>Пока нет кошельков</h2>
+  <a class="btn btn--primary" href="{% url 'wallet_create' %}">{% icon 'plus' %}Создать кошелёк</a>
+</div>
+{% endif %}
+{% endblock %}

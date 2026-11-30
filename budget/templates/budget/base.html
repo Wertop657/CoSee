@@ -1,0 +1,15 @@
+{% load static %}<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#2047d0">
+  <title>{% block title %}CoSee{% endblock %}</title>
+  <link rel="icon" href="{% static 'budget/cosee.svg' %}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{% static 'budget/apple-touch-icon.png' %}">
+  <link rel="stylesheet" href="{% static 'budget/app.css' %}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+{% block body %}{% endblock %}
+</body>
+</html>
