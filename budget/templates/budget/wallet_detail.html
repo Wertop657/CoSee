@@ -56,11 +56,20 @@
   {% endif %}
 </section>
 
-<section class="section">
+<section class="section" id="operations">
   <h2 class="section__title">Операции</h2>
+  <nav class="operation-filters" aria-label="Тип операции">
+    {% for kind, label in operation_filters.items %}
+    <a class="btn btn--sm {% if kind == operation_kind %}btn--primary{% else %}btn--outline{% endif %}"
+       href="?{% if kind %}kind={{ kind }}{% endif %}#operations"{% if kind == operation_kind %} aria-current="true"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
   {% for day in days %}
   <div class="day">
-    <p class="day__head"><span>{{ day.date|date:"j E" }}</span><span>Траты за день: {{ day.spent|floatformat:"-2g" }} {{ wallet.symbol }}</span></p>
+    <p class="day__head">
+      <span>{{ day.date|date:"j E" }}</span>
+      {% if operation_kind != 'income' %}<span>Траты за день: {{ day.spent|floatformat:"-2g" }} {{ wallet.symbol }}</span>{% endif %}
+    </p>
     <ul class="list">
       {% for operation in day.operations %}
       <li class="item">
@@ -82,7 +91,7 @@
     </ul>
   </div>
   {% empty %}
-  <p class="hint">Пока нет операций — добавьте первую трату</p>
+  <p class="hint">{% if operation_kind %}Нет операций выбранного типа{% else %}Пока нет операций — добавьте первую трату{% endif %}</p>
   {% endfor %}
 </section>
 

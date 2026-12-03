@@ -112,6 +112,30 @@ class WalletTestCase(TestCase):
         return self.client.get(reverse('wallet_detail', args=[self.wallet.pk]))
 
 
+class OperationTypeFilter(WalletTestCase):
+    def test_selects_type_preserving_dates_and_balance(self):
+        account = self.add_account()
+        yesterday = timezone.localdate() - timedelta(days=1)
+        expense = self.add_operation(account, Operation.EXPENSE, 300, 'Магазин', date=yesterday)
+        income = self.add_operation(account, Operation.INCOME, 5000, 'Стипендия')
+        url = reverse('wallet_detail', args=[self.wallet.pk])
+
+        for kind, expected in (('', [income, expense]), ('expense', [expense]), ('income', [income]),
+                               ('unknown', [income, expense])):
+            with self.subTest(kind=kind):
+                response = self.client.get(url, {'kind': kind})
+                shown = [operation for day in response.context['days'] for operation in day['operations']]
+                self.assertEqual(shown, expected)
+                self.assertEqual(response.context['wallet'].balance, 5700)
+
+    def test_shows_message_for_empty_filter(self):
+        self.add_operation(self.add_account(), Operation.EXPENSE, 300)
+        url = reverse('wallet_detail', args=[self.wallet.pk])
+        response = self.client.get(url, {'kind': Operation.INCOME})
+        self.assertContains(response, 'Нет операций выбранного типа')
+        self.assertNotContains(response, 'Траты за день')
+
+
 class US03Accounts(WalletTestCase):
     def test_1_account_is_saved_with_name_bank_and_initial_balance(self):
         self.client.post(reverse('account_create', args=[self.wallet.pk]),
