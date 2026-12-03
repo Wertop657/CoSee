@@ -64,11 +64,23 @@ def group_by_day(operations):
 def wallet_detail(request, pk):
     wallet = get_object_or_404(Wallet, pk=pk, owner=request.user)
     operations = Operation.objects.filter(account__wallet=wallet).select_related('account', 'category')
+    operation_filters = {
+        '': 'Все',
+        Operation.EXPENSE: 'Траты',
+        Operation.INCOME: 'Пополнения',
+    }
+    operation_kind = request.GET.get('kind', '')
+    if operation_kind not in operation_filters:
+        operation_kind = ''
+    if operation_kind:
+        operations = operations.filter(kind=operation_kind)
     return render(request, 'budget/wallet_detail.html', {
         'wallet': wallet,
         'accounts': wallet.accounts.all(),
         'has_active_accounts': wallet.accounts.filter(archived=False).exists(),
         'days': group_by_day(operations),
+        'operation_filters': operation_filters,
+        'operation_kind': operation_kind,
     })
 
 

@@ -227,6 +227,8 @@ a { color: var(--blue); }
 }
 .mini:hover { border-color: var(--blue-line); color: var(--blue); }
 
+.operation-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+
 .day + .day { margin-top: 16px; }
 .day__head {
   display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
