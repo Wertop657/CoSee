@@ -2,7 +2,11 @@
 
 <img src="brand/cosee-icon.svg" width="96" alt="CoSee">
 
-Веб-приложение для учёта трат на Django + SQLite.
+## Цель проекта (Project Goal)
+
+CoSee помогает вести личный бюджет в одном месте: записывать траты и пополнения по банковским счетам, картам и наличным, видеть историю операций и текущий остаток. Это веб-приложение на Django и SQLite.
+
+## Что уже работает
 
 Спринт 1:
 
@@ -18,22 +22,45 @@
 
 ## Запуск
 
-Нужен Python 3.11+ и Django 5.2 или новее.
+Понадобятся Python 3.11+ и Git. Вместо клонирования можно скачать ZIP через **Code → Download ZIP**, распаковать архив и открыть каталог проекта в терминале.
 
 ```bash
-pip install -r requirements.txt
-python3 manage.py migrate
-python3 manage.py runserver
+git clone https://github.com/Wertop657/CoSee.git
+cd CoSee
 ```
 
-Открыть http://127.0.0.1:8000/
+### Linux и macOS
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python manage.py migrate
+.venv/bin/python manage.py runserver
+```
+
+### Windows (PowerShell)
+
+```powershell
+py -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe manage.py migrate
+.venv\Scripts\python.exe manage.py runserver
+```
+
+Откройте [CoSee](http://127.0.0.1:8000/), зарегистрируйтесь, создайте кошелёк и добавьте счёт. Миграции создадут локальную базу SQLite.
+
+## План работы
+
+- [Карточки проекта](https://github.com/Wertop657/CoSee/issues)
+- [Доска проекта](https://github.com/Wertop657/CoSee/projects)
+- [План спринта 4](docs/sprint-4.md)
 
 ## Тесты
 
-Автотесты проверяют критерии приёмки всех карточек:
+Запустите тесты из корня проекта тем же Python, которым устанавливали зависимости.
 
 ```bash
-python3 manage.py test budget
+.venv/bin/python manage.py test budget
 ```
 
 ## Как проверить руками
