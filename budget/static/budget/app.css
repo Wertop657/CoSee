@@ -282,6 +282,13 @@ a { color: var(--blue); }
 .legend--total { border-bottom: 0; }
 .legend--total .item__title, .legend--total .item__sum { font-weight: 700; }
 
+.row--plain { grid-template-columns: minmax(0, 1fr) auto auto; }
+.total {
+  display: flex; justify-content: space-between; gap: 12px; padding: 14px 0;
+  border-top: 2px solid var(--ink); font-weight: 700; font-variant-numeric: tabular-nums;
+}
+.section--first { margin-top: 8px; }
+
 body.auth { display: grid; grid-template-rows: auto 1fr; }
 .auth__side {
   padding: calc(20px + env(safe-area-inset-top)) 20px 28px;

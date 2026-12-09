@@ -1,0 +1,27 @@
+{% extends "budget/app_base.html" %}{% load ui %}
+{% block title %}Расходы по счетам — CoSee{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'wallet_detail' wallet.pk %}">{% icon 'back' %}{{ wallet.name }}</a>
+<div class="page__head">
+  <h1>Расходы по счетам</h1>
+  <span class="page__note">{{ month|date:"F Y" }}</span>
+</div>
+
+<ul class="ledger">
+  {% for row in rows %}
+  <li>
+    <a class="row row--plain" href="{% url 'account_detail' row.account.pk %}">
+      <span class="row__main">
+        <span class="row__title">{{ row.account.name }}</span>
+        <span class="row__meta">{{ row.account.bank }} · {{ row.share }} %</span>
+      </span>
+      <span class="row__sum">{{ row.spent|floatformat:"-2g" }} {{ wallet.symbol }}</span>
+      {% icon 'next' 'row__go' %}
+    </a>
+  </li>
+  {% empty %}
+  <li><p class="hint">Пока нет счетов</p></li>
+  {% endfor %}
+</ul>
+<p class="total"><span>Всего за месяц</span><span>{{ total|floatformat:"-2g" }} {{ wallet.symbol }}</span></p>
+{% endblock %}

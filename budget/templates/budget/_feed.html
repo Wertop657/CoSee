@@ -1,0 +1,26 @@
+  {% for day in days %}
+  <div class="day">
+    <p class="day__head"><span>{{ day.date|date:"j E" }}</span><span>Траты за день: {{ day.spent|floatformat:"-2g" }} {{ wallet.symbol }}</span></p>
+    <ul class="list">
+      {% for operation in day.operations %}
+      <li class="item">
+        {% if operation.kind == 'income' %}
+        <span class="item__main">
+          <span class="item__title">{{ operation.place|default:"Пополнение" }}</span>
+          <span class="item__meta">Пополнение · {{ operation.account }}</span>
+        </span>
+        <span class="item__sum item__sum--plus">+{{ operation.amount|floatformat:"-2g" }} {{ wallet.symbol }}</span>
+        {% else %}
+        <span class="item__main">
+          <span class="item__title">{{ operation.place|default:operation.category }}</span>
+          <span class="item__meta">{{ operation.category }} · {{ operation.account }}</span>
+        </span>
+        <span class="item__sum">−{{ operation.amount|floatformat:"-2g" }} {{ wallet.symbol }}</span>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% empty %}
+  <p class="hint">Пока нет операций — добавьте первую трату</p>
+  {% endfor %}
