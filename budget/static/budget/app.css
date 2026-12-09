@@ -241,6 +241,26 @@ a { color: var(--blue); }
   color: var(--muted);
 }
 
+.page__note { color: var(--muted); font-size: 15px; }
+
+.menu { margin-top: 16px; border-top: 1px solid var(--line); }
+.menu__link {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  min-height: 52px; border-bottom: 1px solid var(--line);
+  color: var(--ink); font-weight: 500; text-decoration: none;
+}
+.menu__link .icon { width: 18px; height: 18px; color: var(--faint); }
+.menu__link:hover, .menu__link:hover .icon { color: var(--blue); }
+
+.budget { display: grid; gap: 8px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.budget__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.budget__meta {
+  display: flex; justify-content: space-between; gap: 4px 12px; flex-wrap: wrap;
+  color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums;
+}
+.bar { height: 8px; border-radius: 4px; background: var(--blue-tint); overflow: hidden; }
+.bar span { display: block; height: 100%; border-radius: 4px; background: var(--blue); }
+
 body.auth { display: grid; grid-template-rows: auto 1fr; }
 .auth__side {
   padding: calc(20px + env(safe-area-inset-top)) 20px 28px;

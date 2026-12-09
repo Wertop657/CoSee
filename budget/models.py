@@ -1,5 +1,6 @@
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
 from django.db import models
+from django.db.models import Sum
 from django.utils import timezone
 
 
@@ -48,12 +49,19 @@ class Wallet(models.Model):
 class Category(models.Model):
     wallet = models.ForeignKey(Wallet, on_delete=models.CASCADE, related_name='categories')
     name = models.CharField(max_length=40)
+    limit = models.DecimalField(max_digits=12, decimal_places=2, null=True, blank=True)
 
     class Meta:
         ordering = ['id']
 
     def __str__(self):
         return self.name
+
+    def spent_in_month(self, month):
+        expenses = Operation.objects.filter(
+            category=self, kind=Operation.EXPENSE, date__year=month.year, date__month=month.month,
+        )
+        return expenses.aggregate(total=Sum('amount'))['total'] or 0
 
 
 class Account(models.Model):

@@ -1,0 +1,12 @@
+{% extends "budget/app_base.html" %}{% load ui %}
+{% block title %}Лимит — CoSee{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'budgets' wallet.pk %}">{% icon 'back' %}Бюджеты</a>
+<h1 class="page__title">{{ category }}</h1>
+
+<form class="form form--page" method="post" novalidate>
+  {% csrf_token %}
+  {% include "budget/_widget.html" with field=form.limit label="Лимит в месяц, "|add:wallet.symbol %}
+  <button class="btn btn--primary" type="submit">Сохранить лимит</button>
+</form>
+{% endblock %}

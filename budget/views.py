@@ -3,10 +3,11 @@ from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .forms import AccountForm, ExpenseForm, IncomeForm, LoginForm, RegisterForm, WalletForm
-from .models import Account, Operation, Wallet
+from .forms import AccountForm, ExpenseForm, IncomeForm, LimitForm, LoginForm, RegisterForm, WalletForm
+from .models import Account, Category, Operation, Wallet
 
 
 def register(request):
@@ -123,3 +124,27 @@ def income_create(request, pk):
         form.save()
         return redirect('wallet_detail', pk=wallet.pk)
     return render(request, 'budget/income_create.html', {'form': form, 'wallet': wallet})
+
+
+@login_required
+def budgets(request, pk):
+    wallet = get_object_or_404(Wallet, pk=pk, owner=request.user)
+    month = timezone.localdate()
+    rows = []
+    for category in wallet.categories.all():
+        row = {'category': category, 'spent': category.spent_in_month(month)}
+        if category.limit:
+            row['left'] = category.limit - row['spent']
+            row['percent'] = min(100, round(row['spent'] * 100 / category.limit))
+        rows.append(row)
+    return render(request, 'budget/budgets.html', {'wallet': wallet, 'month': month, 'rows': rows})
+
+
+@login_required
+def limit_edit(request, pk):
+    category = get_object_or_404(Category, pk=pk, wallet__owner=request.user)
+    form = LimitForm(request.POST or None, instance=category)
+    if form.is_valid():
+        form.save()
+        return redirect('budgets', pk=category.wallet_id)
+    return render(request, 'budget/limit_edit.html', {'form': form, 'category': category, 'wallet': category.wallet})
