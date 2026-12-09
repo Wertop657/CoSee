@@ -236,3 +236,40 @@ class US06Feed(WalletTestCase):
 
     def test_3_empty_wallet_shows_hint(self):
         self.assertContains(self.wallet_page(), 'Пока нет операций — добавьте первую трату')
+
+
+class US09CategoryLimit(WalletTestCase):
+    def set_limit(self, value):
+        return self.client.post(reverse('limit_edit', args=[self.cafe.pk]), {'limit': value}, follow=True)
+
+    def budgets_page(self):
+        return self.client.get(reverse('budgets', args=[self.wallet.pk]))
+
+    def test_1_progress_and_rest_count_only_current_month_expenses(self):
+        account = self.add_account(initial_balance='10000')
+        self.set_limit('5000')
+        last_month = timezone.localdate().replace(day=1) - timedelta(days=1)
+        self.add_operation(account, Operation.EXPENSE, '4000')
+        self.add_operation(account, Operation.EXPENSE, '700', date=last_month)
+        self.add_operation(account, Operation.INCOME, '3000')
+        response = self.budgets_page()
+        self.assertContains(response, '4\xa0000 / 5\xa0000 ₽')
+        self.assertContains(response, 'Остаток: 1\xa0000 ₽')
+
+    def test_2_new_month_starts_from_zero_and_limit_is_kept(self):
+        account = self.add_account(initial_balance='10000')
+        self.set_limit('5000')
+        last_month = timezone.localdate().replace(day=1) - timedelta(days=1)
+        self.add_operation(account, Operation.EXPENSE, '4000', date=last_month)
+        response = self.budgets_page()
+        self.assertContains(response, '0 / 5\xa0000 ₽')
+        self.cafe.refresh_from_db()
+        self.assertEqual(self.cafe.limit, 5000)
+
+    def test_3_zero_negative_or_not_a_number_is_rejected(self):
+        for value in ['0', '-100', 'много', '']:
+            response = self.set_limit(value)
+            self.assertContains(response, 'field--error')
+            self.assertContains(response, 'Введите лимит больше 0')
+        self.cafe.refresh_from_db()
+        self.assertIsNone(self.cafe.limit)

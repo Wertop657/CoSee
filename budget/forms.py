@@ -2,9 +2,10 @@ from django import forms
 from django.contrib.auth import authenticate
 from django.utils import timezone
 
-from .models import Account, Operation, User, Wallet
+from .models import Account, Category, Operation, User, Wallet
 
 AMOUNT_ERROR = 'Введите сумму больше 0'
+LIMIT_ERROR = 'Введите лимит больше 0'
 
 
 class RegisterForm(forms.Form):
@@ -98,3 +99,20 @@ class IncomeForm(forms.ModelForm):
         if amount <= 0:
             raise forms.ValidationError(AMOUNT_ERROR)
         return amount
+
+
+class LimitForm(forms.ModelForm):
+    class Meta:
+        model = Category
+        fields = ['limit']
+        error_messages = {'limit': {'required': LIMIT_ERROR, 'invalid': LIMIT_ERROR}}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['limit'].required = True
+
+    def clean_limit(self):
+        limit = self.cleaned_data['limit']
+        if limit <= 0:
+            raise forms.ValidationError(LIMIT_ERROR)
+        return limit

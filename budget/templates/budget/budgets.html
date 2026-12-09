@@ -1,0 +1,29 @@
+{% extends "budget/app_base.html" %}{% load ui %}
+{% block title %}Бюджеты — CoSee{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'wallet_detail' wallet.pk %}">{% icon 'back' %}{{ wallet.name }}</a>
+<div class="page__head">
+  <h1>Бюджеты</h1>
+  <span class="page__note">{{ month|date:"F Y" }}</span>
+</div>
+
+<ul class="list">
+  {% for row in rows %}
+  <li class="budget">
+    <div class="budget__head">
+      <span class="item__title">{{ row.category }}</span>
+      <a class="mini" href="{% url 'limit_edit' row.category.pk %}">{% if row.category.limit %}Изменить{% else %}Задать лимит{% endif %}</a>
+    </div>
+    {% if row.category.limit %}
+    <div class="bar"><span style="width: {{ row.percent }}%"></span></div>
+    <p class="budget__meta">
+      <span>{{ row.spent|floatformat:"-2g" }} / {{ row.category.limit|floatformat:"-2g" }} {{ wallet.symbol }}</span>
+      <span>Остаток: {{ row.left|floatformat:"-2g" }} {{ wallet.symbol }}</span>
+    </p>
+    {% else %}
+    <p class="budget__meta"><span>Потрачено: {{ row.spent|floatformat:"-2g" }} {{ wallet.symbol }}</span><span>Лимит не задан</span></p>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endblock %}

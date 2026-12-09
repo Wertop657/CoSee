@@ -24,6 +24,10 @@
 </div>
 {% endif %}
 
+<nav class="menu">
+  <a class="menu__link" href="{% url 'budgets' wallet.pk %}">Бюджеты{% icon 'next' %}</a>
+</nav>
+
 <section class="section">
   <div class="section__head">
     <h2>Счета</h2>
