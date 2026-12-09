@@ -273,3 +273,40 @@ class US09CategoryLimit(WalletTestCase):
             self.assertContains(response, 'Введите лимит больше 0')
         self.cafe.refresh_from_db()
         self.assertIsNone(self.cafe.limit)
+
+
+class US11CategoryReport(WalletTestCase):
+    def report(self, month=None):
+        query = {'month': month.strftime('%Y-%m')} if month else {}
+        return self.client.get(reverse('category_report', args=[self.wallet.pk]), query)
+
+    def test_1_sectors_sum_equals_month_expenses_without_incomes(self):
+        account = self.add_account(initial_balance='10000')
+        food = self.wallet.categories.get(name='Продукты')
+        self.add_operation(account, Operation.EXPENSE, '300')
+        Operation.objects.create(account=account, kind=Operation.EXPENSE, amount='200', category=food)
+        self.add_operation(account, Operation.INCOME, '5000')
+        self.add_operation(account, Operation.EXPENSE, '999', date=timezone.localdate().replace(day=1) - timedelta(days=1))
+        response = self.report()
+        self.assertEqual(response.context['total'], 500)
+        self.assertEqual(sum(row['total'] for row in response.context['rows']), 500)
+        self.assertContains(response, '60 %')
+        self.assertContains(response, '40 %')
+        self.assertContains(response, '500 ₽')
+
+    def test_2_month_switches_with_arrows_and_future_is_unavailable(self):
+        current = timezone.localdate().replace(day=1)
+        previous = (current - timedelta(days=1)).replace(day=1)
+        account = self.add_account(initial_balance='10000')
+        self.add_operation(account, Operation.EXPENSE, '700', date=previous)
+        response = self.report()
+        self.assertContains(response, f'href="?month={previous:%Y-%m}"')
+        self.assertContains(response, 'month__arrow--off')
+        response = self.report(previous)
+        self.assertEqual(response.context['total'], 700)
+        self.assertContains(response, f'href="?month={current:%Y-%m}"')
+        future = (current + timedelta(days=40)).replace(day=1)
+        self.assertEqual(self.report(future).context['month'], current)
+
+    def test_3_month_without_expenses_shows_text(self):
+        self.assertContains(self.report(), 'За этот месяц трат нет')

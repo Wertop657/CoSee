@@ -1,7 +1,10 @@
+from datetime import date, datetime
+
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
+from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -148,3 +151,51 @@ def limit_edit(request, pk):
         form.save()
         return redirect('budgets', pk=category.wallet_id)
     return render(request, 'budget/limit_edit.html', {'form': form, 'category': category, 'wallet': category.wallet})
+
+
+CHART_COLORS = [
+    '#0f2470', '#2047d0', '#5b7de6', '#97afef', '#c8d4f6',
+    '#3d4766', '#5e6a88', '#98a2bb', '#cfd5e2',
+]
+
+
+def shift_month(month, step):
+    index = month.year * 12 + month.month - 1 + step
+    return date(index // 12, index % 12 + 1, 1)
+
+
+def month_from(request):
+    current = timezone.localdate().replace(day=1)
+    try:
+        month = datetime.strptime(request.GET.get('month', ''), '%Y-%m').date()
+    except ValueError:
+        return current
+    return min(month, current)
+
+
+@login_required
+def category_report(request, pk):
+    wallet = get_object_or_404(Wallet, pk=pk, owner=request.user)
+    month = month_from(request)
+    expenses = Operation.objects.filter(
+        account__wallet=wallet, kind=Operation.EXPENSE, date__year=month.year, date__month=month.month,
+    )
+    rows = list(expenses.values('category__name').annotate(total=Sum('amount')).order_by('-total'))
+    total = sum(row['total'] for row in rows)
+    start = 0
+    for row, color in zip(rows, CHART_COLORS):
+        part = float(row['total'] * 100 / total)
+        row['color'] = color
+        row['percent'] = round(part)
+        row['dash'] = f'{part:.3f} {100 - part:.3f}'
+        row['offset'] = f'{-start:.3f}'
+        start += part
+    next_month = shift_month(month, 1)
+    return render(request, 'budget/category_report.html', {
+        'wallet': wallet,
+        'month': month,
+        'rows': rows,
+        'total': total,
+        'previous': shift_month(month, -1),
+        'next': next_month if next_month <= timezone.localdate() else None,
+    })

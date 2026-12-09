@@ -261,6 +261,27 @@ a { color: var(--blue); }
 .bar { height: 8px; border-radius: 4px; background: var(--blue-tint); overflow: hidden; }
 .bar span { display: block; height: 100%; border-radius: 4px; background: var(--blue); }
 
+.month { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.month__name { font-size: 18px; font-weight: 700; }
+.month__arrow {
+  display: grid; place-items: center; width: 44px; height: 44px;
+  border: 1px solid var(--blue-line); border-radius: var(--radius-sm);
+  color: var(--blue); font-size: 20px; text-decoration: none;
+}
+.month__arrow:hover { background: var(--blue-tint); }
+.month__arrow--off { border-color: var(--line); color: var(--faint); }
+
+.pie { display: block; width: 220px; max-width: 100%; margin: 0 auto 16px; transform: rotate(-90deg); }
+.pie circle { fill: none; stroke-width: 50; }
+.legend {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 12px;
+  padding: 12px 0; border-bottom: 1px solid var(--line);
+}
+.legend__dot { width: 12px; height: 12px; border-radius: 50%; }
+.legend__percent { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.legend--total { border-bottom: 0; }
+.legend--total .item__title, .legend--total .item__sum { font-weight: 700; }
+
 body.auth { display: grid; grid-template-rows: auto 1fr; }
 .auth__side {
   padding: calc(20px + env(safe-area-inset-top)) 20px 28px;
