@@ -14,7 +14,9 @@ urlpatterns = [
     path('wallets/<int:pk>/incomes/new/', views.income_create, name='income_create'),
     path('wallets/<int:pk>/budgets/', views.budgets, name='budgets'),
     path('wallets/<int:pk>/reports/categories/', views.category_report, name='category_report'),
+    path('wallets/<int:pk>/reports/accounts/', views.account_report, name='account_report'),
     path('categories/<int:pk>/limit/', views.limit_edit, name='limit_edit'),
+    path('accounts/<int:pk>/', views.account_detail, name='account_detail'),
     path('accounts/<int:pk>/delete/', views.account_delete, name='account_delete'),
     path('accounts/<int:pk>/archive/', views.account_archive, name='account_archive'),
 ]

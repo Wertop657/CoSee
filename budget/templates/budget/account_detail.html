@@ -1,0 +1,14 @@
+{% extends "budget/app_base.html" %}{% load ui %}
+{% block title %}{{ account.name }} — CoSee{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'account_report' wallet.pk %}">{% icon 'back' %}Расходы по счетам</a>
+<div class="page__head">
+  <h1>{{ account.name }}</h1>
+  <span class="page__note">{{ account.bank }}</span>
+</div>
+
+<section class="section section--first">
+  <h2 class="section__title">Операции</h2>
+  {% include "budget/_feed.html" %}
+</section>
+{% endblock %}

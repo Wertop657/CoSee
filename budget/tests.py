@@ -310,3 +310,34 @@ class US11CategoryReport(WalletTestCase):
 
     def test_3_month_without_expenses_shows_text(self):
         self.assertContains(self.report(), 'За этот месяц трат нет')
+
+
+class US16AccountReport(WalletTestCase):
+    def report(self):
+        return self.client.get(reverse('account_report', args=[self.wallet.pk]))
+
+    def test_1_each_account_has_sum_and_share_and_total_matches(self):
+        card = self.add_account('Сбер карта', '10000')
+        cash = self.add_account('Наличные', '5000')
+        self.add_operation(card, Operation.EXPENSE, '400')
+        self.add_operation(card, Operation.EXPENSE, '200')
+        self.add_operation(cash, Operation.EXPENSE, '400')
+        self.add_operation(card, Operation.INCOME, '3000')
+        self.add_operation(cash, Operation.EXPENSE, '999', date=timezone.localdate().replace(day=1) - timedelta(days=1))
+        response = self.report()
+        spent = {row['account'].name: (row['spent'], row['share']) for row in response.context['rows']}
+        self.assertEqual(spent, {'Сбер карта': (600, 60), 'Наличные': (400, 40)})
+        self.assertEqual(response.context['total'], 1000)
+        self.assertContains(response, 'Сбер · 60 %')
+        self.assertContains(response, '1\xa0000 ₽')
+
+    def test_2_account_opens_feed_of_only_this_account(self):
+        card = self.add_account('Сбер карта', '10000')
+        cash = self.add_account('Наличные', '5000')
+        self.add_operation(card, Operation.EXPENSE, '400', place='Пятёрочка')
+        self.add_operation(cash, Operation.EXPENSE, '300', place='Шаурма')
+        url = reverse('account_detail', args=[card.pk])
+        self.assertContains(self.report(), f'href="{url}"')
+        response = self.client.get(url)
+        self.assertContains(response, 'Пятёрочка')
+        self.assertNotContains(response, 'Шаурма')

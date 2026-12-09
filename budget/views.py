@@ -199,3 +199,29 @@ def category_report(request, pk):
         'previous': shift_month(month, -1),
         'next': next_month if next_month <= timezone.localdate() else None,
     })
+
+
+@login_required
+def account_report(request, pk):
+    wallet = get_object_or_404(Wallet, pk=pk, owner=request.user)
+    month = timezone.localdate()
+    rows = []
+    for account in wallet.accounts.all():
+        expenses = account.operations.filter(kind=Operation.EXPENSE, date__year=month.year, date__month=month.month)
+        rows.append({'account': account, 'spent': expenses.aggregate(total=Sum('amount'))['total'] or 0})
+    total = sum(row['spent'] for row in rows)
+    for row in rows:
+        row['share'] = round(row['spent'] * 100 / total) if total else 0
+    rows.sort(key=lambda row: row['spent'], reverse=True)
+    return render(request, 'budget/account_report.html', {'wallet': wallet, 'month': month, 'rows': rows, 'total': total})
+
+
+@login_required
+def account_detail(request, pk):
+    account = get_object_or_404(Account, pk=pk, wallet__owner=request.user)
+    operations = account.operations.select_related('account', 'category')
+    return render(request, 'budget/account_detail.html', {
+        'account': account,
+        'wallet': account.wallet,
+        'days': group_by_day(operations),
+    })
